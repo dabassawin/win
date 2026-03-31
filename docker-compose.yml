@@ -1,0 +1,65 @@
+version: "3.9"
+
+services:
+  # ─────────────────────────────────────
+  # PostgreSQL Database
+  # ─────────────────────────────────────
+  db:
+    image: postgres:17-alpine
+    container_name: win-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: win_user
+      POSTGRES_PASSWORD: win_password
+      POSTGRES_DB: win_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./shared/database/migrations:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U win_user -d win_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ─────────────────────────────────────
+  # Backend — Go Fiber
+  # ─────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: win-backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_USER: win_user
+      DB_PASSWORD: win_password
+      DB_NAME: win_db
+      APP_PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ─────────────────────────────────────
+  # Web — React (Vite dev server)
+  # ─────────────────────────────────────
+  web:
+    build:
+      context: ./clients/web
+      dockerfile: Dockerfile
+    container_name: win-web
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./clients/web/src:/app/src
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:

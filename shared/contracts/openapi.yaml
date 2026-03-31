@@ -1,0 +1,44 @@
+openapi: "3.0.3"
+
+info:
+  title: Win API
+  description: API specification for the Win monorepo backend.
+  version: "1.0.0"
+  contact:
+    name: dabassawin
+    url: https://github.com/dabassawin/win
+
+servers:
+  - url: http://localhost:3000/api
+    description: Local development server
+
+paths:
+  /health:
+    get:
+      summary: Health Check
+      description: Returns the current health status of the API.
+      operationId: healthCheck
+      tags:
+        - System
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "ok"
+                  service:
+                    type: string
+                    example: "win-backend"
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: "2026-03-31T04:00:00Z"
+
+tags:
+  - name: System
+    description: System health and status endpoints
